@@ -34,7 +34,9 @@ no frameworks, no build step, no downloads. Open `index.html` and play.
 - **Synth sound** — all effects generated live with WebAudio (no audio
   files). Mute with `M` or the speaker button.
 - **Mobile ready** — swipe controls (no buttons in the way), auto-pause
-  when the tab is hidden.
+  when the tab is hidden. While a game is running the page never
+  scrolls — swipes only steer the snake. Tap anywhere on the start
+  screen to play, and anywhere on the game-over screen to play again.
 
 ## Files
 

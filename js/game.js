@@ -471,6 +471,7 @@
   function start() {
     audio.unlock();
     audio.play("start");
+    document.body.classList.add("playing"); // locks page scroll while playing
     reset();
     hideOverlays();
     running = true;
@@ -484,6 +485,7 @@
 
   function gameOver() {
     running = false;
+    document.body.classList.remove("playing");
     flashUntil = performance.now() + 450;
     shake(9, 420);
     audio.play("death");
@@ -513,6 +515,7 @@
   function quitToMenu() {
     running = false;
     paused = false;
+    document.body.classList.remove("playing");
     reset();
     hideOverlays();
     el.startOverlay.classList.remove("hidden");
@@ -863,16 +866,22 @@
 
   var touchX = 0, touchY = 0;
   canvas.addEventListener("touchstart", function (e) {
+    e.preventDefault(); // stop pull-to-refresh / scroll from starting here
     touchX = e.touches[0].clientX;
     touchY = e.touches[0].clientY;
-  }, { passive: true });
+  }, { passive: false });
+  // Block scrolling for any touch that moves over the board (incl. its padding).
+  canvas.parentElement.addEventListener("touchmove", function (e) {
+    e.preventDefault();
+  }, { passive: false });
   canvas.addEventListener("touchend", function (e) {
+    e.preventDefault();
     var dx = e.changedTouches[0].clientX - touchX;
     var dy = e.changedTouches[0].clientY - touchY;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) { return; }
     if (Math.abs(dx) > Math.abs(dy)) { setDir(dx > 0 ? 1 : -1, 0); }
     else { setDir(0, dy > 0 ? 1 : -1); }
-  }, { passive: true });
+  }, { passive: false });
 
   // Auto-pause when the tab is hidden — no cheap deaths.
   document.addEventListener("visibilitychange", function () {
@@ -908,6 +917,16 @@
 
   el.startBtn.addEventListener("click", start);
   el.againBtn.addEventListener("click", start);
+  // Tap anywhere on the start screen to play (button taps are handled above).
+  el.startOverlay.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("button")) { return; }
+    if (!running) { start(); }
+  });
+  // Tap anywhere on the game-over screen to play again.
+  el.overOverlay.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("button")) { return; }
+    if (!running) { start(); }
+  });
   el.resumeBtn.addEventListener("click", togglePause);
   el.quitBtn.addEventListener("click", quitToMenu);
   el.pauseBtn.addEventListener("click", togglePause);
@@ -956,7 +975,7 @@
   requestAnimationFrame(loop);
 
   window.SnakeGame = {
-    version: "2.2.0",
+    version: "2.3.0",
     start: start,
     step: tick,
     setDir: setDir,

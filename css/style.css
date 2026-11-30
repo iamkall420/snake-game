@@ -26,7 +26,7 @@
   --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.12);
 }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 
 body {
   min-height: 100vh;
@@ -41,7 +41,12 @@ body {
   flex-direction: column;
   align-items: center;
   padding: 26px 16px 44px;
+  overscroll-behavior: none;
 }
+/* While a game is running the page must not scroll at all — swipes
+   steer the snake, they never move the screen. Removed on game over
+   and when quitting to the menu. */
+body.playing { overflow: hidden; touch-action: none; }
 
 /* ---------- header ---------- */
 header { text-align: center; margin-bottom: 16px; animation: drop 0.45s ease both; }
@@ -132,6 +137,7 @@ h1 {
 /* ---------- board ---------- */
 .board-wrap {
   position: relative;
+  touch-action: none;
   width: min(560px, 100%);
   border-radius: var(--radius);
   padding: 10px;
@@ -153,6 +159,8 @@ canvas {
 /* ---------- overlays ---------- */
 .overlay {
   position: absolute;
+  touch-action: none;
+  cursor: pointer;
   inset: 10px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.88);
