@@ -1,25 +1,72 @@
-# 🐍 Snake — Neon Edition
+# Snake Ultra — White Premium Edition
 
-A simple, polished Snake game that runs entirely in the browser — no build step, no dependencies. Open `index.html` and play.
+Play it live: **https://iamkall420.github.io/snake-game/**
 
-**Play it live:** https://iamkall420.github.io/snake-game/
+A premium, dependency-free Snake game. Vanilla HTML + CSS + JavaScript —
+no frameworks, no build step, no downloads. Open `index.html` and play.
 
-## How to play
+## What makes it premium
 
-- **Move:** Arrow keys or `W A S D` (or swipe / on-screen buttons on mobile)
-- **Pause:** `Space` or the Pause button
-- **Restart:** `Enter` or Play Again
-- **Goal:** Eat the glowing food to grow. Don't hit the walls or your own tail.
-
-## Features
-
-- Neon glow UI with a dark theme
-- Score, length and best score (saved on your device)
-- Three speeds: Slow / Normal / Fast
-- Sound effects with a mute toggle
-- Mobile-friendly: touch D-pad + swipe controls
-- Particle burst when you eat food
+- **Buttery 60 fps movement** — fixed-timestep grid logic with
+  `requestAnimationFrame` rendering and smoothstep interpolation between
+  ticks, so the snake glides instead of jumping cell to cell. Delta-time
+  based, so speed is identical on 60 Hz and 120 Hz screens.
+- **Retina-crisp canvas** — devicePixelRatio-aware rendering, capped
+  particle pool, zero per-frame layout work. Stays smooth on phones.
+- **3 game modes** — Classic (pure, walls kill), Arcade (obstacles from
+  level 2 + power-ups), Chill (walls wrap, relaxed pace).
+- **Power-ups** — 🛡 Shield (survives one crash), 🐌 Slow-Mo, ⭐ 2× Points.
+- **Golden apples** — rare, timed, worth +50. A countdown ring shows how
+  long is left.
+- **Combos** — eat quickly in a row for a ×2–×5 multiplier, with a
+  draining combo bar.
+- **Levels** — every 5 foods you level up: faster, more rocks, fanfare.
+- **Leaderboard** — top 5 scores saved on your device, shown on the
+  start and game-over screens, plus lifetime stats.
+- **4 white themes** — Emerald, Ocean, Violet, Sunset. The snake, buttons
+  and accents all follow your pick.
+- **Synth sound** — all effects generated live with WebAudio (no audio
+  files). Mute with `M` or the speaker button.
+- **Mobile ready** — swipe controls + on-screen D-pad, auto-pause when
+  the tab is hidden.
 
 ## Files
 
-- `index.html` — the whole game (HTML + CSS + JS in one file)
+```
+index.html        markup — HUD, overlays, controls, D-pad
+css/style.css     white premium theme (accent via CSS variables)
+js/audio.js       WebAudio sound engine (window.SnakeAudio)
+js/game.js        game engine — logic, rendering, input, UI wiring
+```
+
+## How to play
+
+| Input | Action |
+|---|---|
+| ↑ ↓ ← → / WASD | Steer (turns are buffered, so fast inputs never get lost) |
+| Space / P | Pause |
+| Enter | Start / restart |
+| M | Mute |
+| Swipe / D-pad | Mobile steering |
+
+## Run locally
+
+```bash
+# any static server works, e.g.
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+Or just open `index.html` in a browser — everything is relative-path.
+
+## Performance notes
+
+- Logic ticks are fixed-interval; rendering interpolates with
+  `smoothstep(t) = 3t² − 2t³` between the previous and current grid
+  positions.
+- Particles are pooled and capped (220 max); floating texts capped at 12.
+- The snake body is drawn without per-segment shadow blur (only the head
+  glows) — the single most expensive canvas operation, used once.
+- `localStorage` keys: `snake-ultra-best`, `snake-ultra-board`,
+  `snake-ultra-stats`, `snake-ultra-accent`, `snake-ultra-mode`,
+  `snake-ultra-speed`, `snake-ultra-muted`.
