@@ -292,34 +292,6 @@ canvas {
 .accent-dot:hover { transform: scale(1.12); }
 .accent-dot.active { box-shadow: 0 0 0 2px var(--text), 0 4px 10px rgba(15, 23, 42, 0.2); transform: scale(1.12); }
 
-/* ---------- D-pad (mobile) ---------- */
-.dpad {
-  display: none;
-  grid-template-columns: repeat(3, 58px);
-  grid-template-rows: repeat(2, 58px);
-  gap: 8px;
-  margin-top: 18px;
-  justify-content: center;
-}
-.dpad button {
-  appearance: none;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text);
-  font-size: 20px;
-  border-radius: 16px;
-  cursor: pointer;
-  box-shadow: var(--shadow);
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.dpad button:active { background: var(--accent-soft); }
-.dpad .up { grid-column: 2; grid-row: 1; }
-.dpad .left { grid-column: 1; grid-row: 2; }
-.dpad .down { grid-column: 2; grid-row: 2; }
-.dpad .right { grid-column: 3; grid-row: 2; }
-
 /* ---------- footer ---------- */
 footer { margin-top: 22px; color: var(--muted); font-size: 12.5px; text-align: center; line-height: 1.8; }
 footer kbd {
@@ -347,7 +319,6 @@ footer kbd {
 @media (max-width: 600px) {
   h1 { font-size: 29px; }
   .logo { font-size: 40px; }
-  .dpad { display: grid; }
   .stat .value { font-size: 21px; }
   .overlay .big { font-size: 26px; }
 }

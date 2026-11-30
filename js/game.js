@@ -13,8 +13,9 @@
  *     graphics. Particles are pooled and capped so the frame budget
  *     stays flat even on low-end phones.
  *
- * Modes: classic (walls kill) · arcade (walls kill + obstacles +
- *        power-ups) · chill (walls wrap, relaxed pace).
+ * Modes: classic (pure, no obstacles) · arcade (obstacles +
+ *        power-ups) · chill (relaxed pace). Walls never kill —
+ *        the snake wraps around the edges in every mode.
  *
  * Files: index.html (markup) · css/style.css (white premium theme) ·
  *        js/audio.js (WebAudio synth) · js/game.js (this file).
@@ -340,11 +341,9 @@
     var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
     var now = Date.now();
 
-    // Chill mode: walls wrap around instead of killing.
-    if (mode === "chill") {
-      head.x = (head.x + COLS) % COLS;
-      head.y = (head.y + ROWS) % ROWS;
-    }
+    // Walls never kill — the snake wraps around the edges in every mode.
+    head.x = (head.x + COLS) % COLS;
+    head.y = (head.y + ROWS) % ROWS;
 
     // What are we about to eat? (Tail cell frees up unless we grow.)
     var eatingApple = food && head.x === food.x && head.y === food.y;
@@ -352,15 +351,13 @@
     var eatingPower = powerup && head.x === powerup.x && head.y === powerup.y;
     var growing = eatingApple || eatingGolden || eatingPower;
 
-    var hitWall = mode !== "chill" &&
-      (head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS);
     var hitRock = obstacles.some(function (o) { return o.x === head.x && o.y === head.y; });
     var hitSelf = snake.some(function (s, i) {
       if (!growing && i === snake.length - 1) { return false; } // tail moves away
       return s.x === head.x && s.y === head.y;
     });
 
-    if (hitWall || hitRock || hitSelf) {
+    if (hitRock || hitSelf) {
       if (effects.shield) {
         // Shield absorbs the crash once, then breaks.
         effects.shield = false;
@@ -632,7 +629,7 @@
     if (food) {
       var fx = food.x * CELL + CELL / 2, fy = food.y * CELL + CELL / 2;
       var pulse = 1 + Math.sin(now / 240) * 0.1;
-      var fr = CELL * 0.32 * pulse;
+      var fr = CELL * 0.44 * pulse;
       var glow = ctx.createRadialGradient(fx, fy, 1, fx, fy, fr * 2.6);
       glow.addColorStop(0, "rgba(239,68,68,0.35)");
       glow.addColorStop(1, "rgba(239,68,68,0)");
@@ -653,7 +650,7 @@
       var gx = golden.x * CELL + CELL / 2, gy = golden.y * CELL + CELL / 2;
       var remain = clamp((golden.expires - Date.now()) / GOLDEN_LIFE, 0, 1);
       var gp = 1 + Math.sin(now / 160) * 0.14;
-      var gr = CELL * 0.36 * gp;
+      var gr = CELL * 0.46 * gp;
       var gglow = ctx.createRadialGradient(gx, gy, 1, gx, gy, gr * 2.8);
       gglow.addColorStop(0, "rgba(251,191,36,0.5)");
       gglow.addColorStop(1, "rgba(251,191,36,0)");
@@ -678,9 +675,9 @@
       var px = powerup.x * CELL + CELL / 2, py = powerup.y * CELL + CELL / 2;
       var pp = 1 + Math.sin(now / 200) * 0.12;
       ctx.fillStyle = meta.color;
-      ctx.beginPath(); ctx.arc(px, py, CELL * 0.34 * pp, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, CELL * 0.45 * pp, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = "15px sans-serif";
+      ctx.font = "17px sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(meta.icon, px, py + 0.5);
     }
@@ -846,17 +843,6 @@
     else { setDir(0, dy > 0 ? 1 : -1); }
   }, { passive: true });
 
-  document.querySelectorAll(".dpad button").forEach(function (btn) {
-    btn.addEventListener("pointerdown", function (e) {
-      e.preventDefault();
-      var d = btn.getAttribute("data-dir");
-      if (d === "up") { setDir(0, -1); }
-      if (d === "down") { setDir(0, 1); }
-      if (d === "left") { setDir(-1, 0); }
-      if (d === "right") { setDir(1, 0); }
-    });
-  });
-
   // Auto-pause when the tab is hidden — no cheap deaths.
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && running && !paused) { togglePause(); }
@@ -939,9 +925,10 @@
   requestAnimationFrame(loop);
 
   window.SnakeGame = {
-    version: "2.0.0",
+    version: "2.1.0",
     start: start,
     step: tick,
+    setDir: setDir,
     getState: function () {
       return {
         running: running, paused: paused,

@@ -13,11 +13,14 @@ no frameworks, no build step, no downloads. Open `index.html` and play.
   based, so speed is identical on 60 Hz and 120 Hz screens.
 - **Retina-crisp canvas** — devicePixelRatio-aware rendering, capped
   particle pool, zero per-frame layout work. Stays smooth on phones.
-- **3 game modes** — Classic (pure, walls kill), Arcade (obstacles from
-  level 2 + power-ups), Chill (walls wrap, relaxed pace).
+- **3 game modes** — Classic (pure, no obstacles), Arcade (obstacles from
+  level 2 + power-ups), Chill (relaxed pace). Walls never kill — the
+  snake wraps around the edges in every mode.
 - **Power-ups** — 🛡 Shield (survives one crash), 🐌 Slow-Mo, ⭐ 2× Points.
 - **Golden apples** — rare, timed, worth +50. A countdown ring shows how
   long is left.
+- **Big, juicy fruit** — apples, golden apples and power-up orbs are
+  large and easy to spot on the board.
 - **Combos** — eat quickly in a row for a ×2–×5 multiplier, with a
   draining combo bar.
 - **Levels** — every 5 foods you level up: faster, more rocks, fanfare.
@@ -27,8 +30,8 @@ no frameworks, no build step, no downloads. Open `index.html` and play.
   and accents all follow your pick.
 - **Synth sound** — all effects generated live with WebAudio (no audio
   files). Mute with `M` or the speaker button.
-- **Mobile ready** — swipe controls + on-screen D-pad, auto-pause when
-  the tab is hidden.
+- **Mobile ready** — swipe controls (no buttons in the way), auto-pause
+  when the tab is hidden.
 
 ## Files
 
@@ -47,7 +50,7 @@ js/game.js        game engine — logic, rendering, input, UI wiring
 | Space / P | Pause |
 | Enter | Start / restart |
 | M | Mute |
-| Swipe / D-pad | Mobile steering |
+| Swipe | Mobile steering |
 
 ## Run locally
 
