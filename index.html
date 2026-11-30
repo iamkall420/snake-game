@@ -6,7 +6,7 @@
 <title>Snake Ultra — White Premium Edition</title>
 <meta name="description" content="Snake Ultra — a premium white-theme snake game. Smooth 60fps movement, 3 modes, power-ups, golden apples, combos, levels and a top-5 leaderboard. No install, no ads.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐍</text></svg>">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2.2.0">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
 
   <div class="overlay" id="startOverlay">
     <div class="big">Ready to play?</div>
-    <p class="sub">Eat the <b>red apples</b> to grow, grab <b>golden apples (+50)</b> before they vanish, and collect <b>🛡 shield · 🐌 slow-mo · ⭐ 2× points</b>. Chain quick eats for a <b>combo multiplier</b> — and watch out for rocks in Arcade mode.</p>
+    <p class="sub">Eat the <b>red apples</b> to grow, grab <b>golden apples (+50)</b> before they vanish, and collect <b>🛡 shield · 🐌 slow-mo · ⭐ 2× points</b>. Chain quick eats for a <b>combo multiplier</b> — walls never kill, the snake passes straight through to the other side! Watch out for rocks in Arcade mode.</p>
     <div class="start-stats" id="startStats"></div>
     <div class="board-title">🏆 Top Scores</div>
     <div class="board-list" id="startBoard"></div>
@@ -63,8 +63,8 @@
 
 <div class="controls">
   <div class="seg" role="group" aria-label="Game mode">
-    <button data-mode="classic">Classic</button>
-    <button data-mode="arcade" class="active">Arcade</button>
+    <button data-mode="classic" class="active">Classic</button>
+    <button data-mode="arcade">Arcade</button>
     <button data-mode="chill">Chill</button>
   </div>
   <div class="seg" role="group" aria-label="Speed">
@@ -89,7 +89,7 @@
   Best score, top 5 and stats are saved on this device.
 </footer>
 
-<script src="js/audio.js"></script>
-<script src="js/game.js"></script>
+<script src="js/audio.js?v=2.2.0"></script>
+<script src="js/game.js?v=2.2.0"></script>
 </body>
 </html>

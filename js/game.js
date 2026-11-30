@@ -15,7 +15,11 @@
  *
  * Modes: classic (pure, no obstacles) · arcade (obstacles +
  *        power-ups) · chill (relaxed pace). Walls never kill —
- *        the snake wraps around the edges in every mode.
+ *        the board is toroidal: the snake passes straight through
+ *        any edge and comes out the other side, drawn on BOTH
+ *        sides while it crosses (a real portal, not a pop).
+ *        Rocks in Arcade mode never spawn on the border cells,
+ *        so a wrap can never land the snake straight onto a rock.
  *
  * Files: index.html (markup) · css/style.css (white premium theme) ·
  *        js/audio.js (WebAudio synth) · js/game.js (this file).
@@ -110,7 +114,7 @@
   var board = loadJSON(KEY.board, []);          // [{score, level, date}]
   var stats = loadJSON(KEY.stats, { games: 0, eaten: 0, bestCombo: 0 });
   var accentName = loadJSON(KEY.accent, "emerald");
-  var mode = loadJSON(KEY.mode, "arcade");      // classic | arcade | chill
+  var mode = loadJSON(KEY.mode, "classic");     // classic | arcade | chill
   var speedName = loadJSON(KEY.speed, "normal"); // slow | normal | fast
   if (!ACCENTS[accentName]) { accentName = "emerald"; }
   if (BASE_TICK[speedName] == null) { speedName = "normal"; }
@@ -164,6 +168,15 @@
   function smoothstep(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
   function randInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
   function cellKey(x, y) { return x + "," + y; }
+  function wrapPos(v, max) { return (v + max) % max; } // toroidal wrap
+  // Shortest signed step between two cells on a toroidal board,
+  // so interpolation glides across the edge instead of snapping.
+  function wrapDelta(a, b, max) {
+    var d = b - a;
+    if (d > max / 2) { d -= max; }
+    else if (d < -max / 2) { d += max; }
+    return d;
+  }
 
   function isOccupied(x, y, ignoreTail) {
     var n = snake.length - (ignoreTail ? 1 : 0);
@@ -283,9 +296,19 @@
     powerup = { x: c.x, y: c.y, type: POWERUP_TYPES[randInt(0, POWERUP_TYPES.length - 1)] };
   }
 
+  function randomInteriorCell() {
+    // Rocks never spawn on the border ring — a wrap must never
+    // land the snake straight onto a rock (that felt like a wall death).
+    for (var tries = 0; tries < 400; tries++) {
+      var x = randInt(1, COLS - 2), y = randInt(1, ROWS - 2);
+      if (!isOccupied(x, y, false)) { return { x: x, y: y }; }
+    }
+    return null;
+  }
+
   function addObstacles(count) {
     for (var i = 0; i < count && obstacles.length < MAX_OBSTACLES; i++) {
-      var c = randomEmptyCell();
+      var c = randomInteriorCell();
       if (c) { obstacles.push(c); }
     }
   }
@@ -341,9 +364,10 @@
     var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
     var now = Date.now();
 
-    // Walls never kill — the snake wraps around the edges in every mode.
-    head.x = (head.x + COLS) % COLS;
-    head.y = (head.y + ROWS) % ROWS;
+    // Walls never kill — toroidal wrap (the standard formula):
+    // the head reappears on the opposite edge, in every mode.
+    head.x = wrapPos(head.x, COLS);
+    head.y = wrapPos(head.y, ROWS);
 
     // What are we about to eat? (Tail cell frees up unless we grow.)
     var eatingApple = food && head.x === food.x && head.y === food.y;
@@ -578,6 +602,19 @@
     return "rgb(" + r + "," + g + "," + bl + ")";
   }
 
+  // Draw a circle at (x, y) plus ghost copies shifted by one board
+  // width/height, so a segment crossing an edge is visible on BOTH
+  // sides at once — the portal effect. Off-board copies are clipped.
+  function circleAt(x, y, r) {
+    for (var ox = -1; ox <= 1; ox++) {
+      for (var oy = -1; oy <= 1; oy++) {
+        ctx.beginPath();
+        ctx.arc(x + ox * BOARD_PX, y + oy * BOARD_PX, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
   function roundRectPath(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -629,7 +666,7 @@
     if (food) {
       var fx = food.x * CELL + CELL / 2, fy = food.y * CELL + CELL / 2;
       var pulse = 1 + Math.sin(now / 240) * 0.1;
-      var fr = CELL * 0.44 * pulse;
+      var fr = CELL * 0.68 * pulse;
       var glow = ctx.createRadialGradient(fx, fy, 1, fx, fy, fr * 2.6);
       glow.addColorStop(0, "rgba(239,68,68,0.35)");
       glow.addColorStop(1, "rgba(239,68,68,0)");
@@ -639,7 +676,7 @@
       ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#10b981";
       ctx.beginPath();
-      ctx.ellipse(fx + fr * 0.45, fy - fr * 0.85, 4.5, 2.6, -0.6, 0, Math.PI * 2);
+      ctx.ellipse(fx + fr * 0.45, fy - fr * 0.85, 7, 4, -0.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.8)";
       ctx.beginPath(); ctx.arc(fx - fr * 0.32, fy - fr * 0.32, fr * 0.26, 0, Math.PI * 2); ctx.fill();
@@ -650,7 +687,7 @@
       var gx = golden.x * CELL + CELL / 2, gy = golden.y * CELL + CELL / 2;
       var remain = clamp((golden.expires - Date.now()) / GOLDEN_LIFE, 0, 1);
       var gp = 1 + Math.sin(now / 160) * 0.14;
-      var gr = CELL * 0.46 * gp;
+      var gr = CELL * 0.72 * gp;
       var gglow = ctx.createRadialGradient(gx, gy, 1, gx, gy, gr * 2.8);
       gglow.addColorStop(0, "rgba(251,191,36,0.5)");
       gglow.addColorStop(1, "rgba(251,191,36,0)");
@@ -659,7 +696,7 @@
       ctx.fillStyle = "#fbbf24";
       ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#fff7d6";
-      ctx.font = "bold 15px sans-serif";
+      ctx.font = "bold 20px sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("★", gx, gy + 0.5);
       ctx.strokeStyle = "#f59e0b";
@@ -675,9 +712,9 @@
       var px = powerup.x * CELL + CELL / 2, py = powerup.y * CELL + CELL / 2;
       var pp = 1 + Math.sin(now / 200) * 0.12;
       ctx.fillStyle = meta.color;
-      ctx.beginPath(); ctx.arc(px, py, CELL * 0.45 * pp, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, CELL * 0.68 * pp, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = "17px sans-serif";
+      ctx.font = "24px sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(meta.icon, px, py + 0.5);
     }
@@ -688,53 +725,47 @@
     for (var i = n - 1; i >= 0; i--) {
       var prev = prevSnake[Math.min(i, prevSnake.length - 1)] || snake[i];
       var curr = snake[i];
-      var ix, iy;
-      if (Math.abs(curr.x - prev.x) > 1 || Math.abs(curr.y - prev.y) > 1) {
-        ix = curr.x; iy = curr.y; // wrapped — snap, don't smear across the board
-      } else {
-        ix = lerp(prev.x, curr.x, t);
-        iy = lerp(prev.y, curr.y, t);
-      }
+      // Wrap-aware interpolation: glides across the edge instead of
+      // snapping, and circleAt() shows the segment on both sides.
+      var ix = prev.x + wrapDelta(prev.x, curr.x, COLS) * t;
+      var iy = prev.y + wrapDelta(prev.y, curr.y, ROWS) * t;
       var cx = (ix + 0.5) * CELL, cy = (iy + 0.5) * CELL;
       var tailT = n <= 1 ? 0 : i / (n - 1); // 0 head → 1 tail
       var radius = CELL * (0.46 - tailT * 0.15);
       ctx.fillStyle = mixHex(accent.main, "#ffffff", tailT * 0.45);
-      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill();
+      circleAt(cx, cy, radius);
     }
 
     // Head — glow, eyes, tongue flick.
     if (n > 0) {
       var hPrev = prevSnake[0] || snake[0];
       var hCurr = snake[0];
-      var hx2, hy2;
-      if (Math.abs(hCurr.x - hPrev.x) > 1 || Math.abs(hCurr.y - hPrev.y) > 1) {
-        hx2 = hCurr.x; hy2 = hCurr.y;
-      } else {
-        hx2 = lerp(hPrev.x, hCurr.x, t);
-        hy2 = lerp(hPrev.y, hCurr.y, t);
-      }
+      var hx2 = hPrev.x + wrapDelta(hPrev.x, hCurr.x, COLS) * t;
+      var hy2 = hPrev.y + wrapDelta(hPrev.y, hCurr.y, ROWS) * t;
       var hpx = (hx2 + 0.5) * CELL, hpy = (hy2 + 0.5) * CELL;
+      // Eyes/tongue sit on the wrapped (visible) copy of the head.
+      var hpxW = wrapPos(hpx, BOARD_PX), hpyW = wrapPos(hpy, BOARD_PX);
       ctx.save();
       ctx.shadowColor = accent.main;
       ctx.shadowBlur = 16;
       ctx.fillStyle = accent.dark;
-      ctx.beginPath(); ctx.arc(hpx, hpy, CELL * 0.48, 0, Math.PI * 2); ctx.fill();
+      circleAt(hpx, hpy, CELL * 0.48);
       ctx.restore();
 
       var ex = dir.x * 6, ey = dir.y * 6;
       var perpX = -dir.y * 6.5, perpY = dir.x * 6.5;
       ctx.fillStyle = "#0f172a";
-      ctx.beginPath(); ctx.arc(hpx + ex + perpX, hpy + ey + perpY, 3.4, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(hpx + ex - perpX, hpy + ey - perpY, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hpxW + ex + perpX, hpyW + ey + perpY, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hpxW + ex - perpX, hpyW + ey - perpY, 3.4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.arc(hpx + ex + perpX + 1.2, hpy + ey + perpY - 1.2, 1.3, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(hpx + ex - perpX + 1.2, hpy + ey - perpY - 1.2, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hpxW + ex + perpX + 1.2, hpyW + ey + perpY - 1.2, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hpxW + ex - perpX + 1.2, hpyW + ey - perpY - 1.2, 1.3, 0, Math.PI * 2); ctx.fill();
 
       if (now < tongueUntil + 180 && now >= tongueUntil - 180) {
         ctx.strokeStyle = "#ef4444";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        var tx = hpx + dir.x * (CELL * 0.48), ty = hpy + dir.y * (CELL * 0.48);
+        var tx = hpxW + dir.x * (CELL * 0.48), ty = hpyW + dir.y * (CELL * 0.48);
         ctx.moveTo(tx, ty);
         ctx.lineTo(tx + dir.x * 9 + perpX * 0.4, ty + dir.y * 9 + perpY * 0.4);
         ctx.moveTo(tx, ty);
@@ -925,7 +956,7 @@
   requestAnimationFrame(loop);
 
   window.SnakeGame = {
-    version: "2.1.0",
+    version: "2.2.0",
     start: start,
     step: tick,
     setDir: setDir,
@@ -937,9 +968,11 @@
         snake: snake.map(function (s) { return { x: s.x, y: s.y }; }),
         food: food ? { x: food.x, y: food.y } : null,
         golden: !!golden, powerup: !!powerup,
-        obstacles: obstacles.length
+        obstacles: obstacles.length,
+        obstacleCells: obstacles.map(function (o) { return { x: o.x, y: o.y }; })
       };
     },
-    setFoodAt: function (x, y) { food = { x: x, y: y }; return true; }
+    setFoodAt: function (x, y) { food = { x: x, y: y }; return true; },
+    spawnRocks: function (n) { addObstacles(n); return obstacles.map(function (o) { return { x: o.x, y: o.y }; }); }
   };
 })();

@@ -14,13 +14,16 @@ no frameworks, no build step, no downloads. Open `index.html` and play.
 - **Retina-crisp canvas** — devicePixelRatio-aware rendering, capped
   particle pool, zero per-frame layout work. Stays smooth on phones.
 - **3 game modes** — Classic (pure, no obstacles), Arcade (obstacles from
-  level 2 + power-ups), Chill (relaxed pace). Walls never kill — the
-  snake wraps around the edges in every mode.
+  level 2 + power-ups), Chill (relaxed pace). **Walls never kill — the
+  snake passes straight through any edge and comes out the other side**,
+  drawn on both sides while it crosses (a real portal, not a pop).
+  Classic is the default mode; rocks in Arcade never spawn on the
+  border cells, so a wrap can never land you on a rock.
 - **Power-ups** — 🛡 Shield (survives one crash), 🐌 Slow-Mo, ⭐ 2× Points.
 - **Golden apples** — rare, timed, worth +50. A countdown ring shows how
   long is left.
-- **Big, juicy fruit** — apples, golden apples and power-up orbs are
-  large and easy to spot on the board.
+- **Big, juicy fruit** — apples (0.68 cell radius), golden apples
+  (0.72) and power-up orbs (0.68) are huge and easy to spot on the board.
 - **Combos** — eat quickly in a row for a ×2–×5 multiplier, with a
   draining combo bar.
 - **Levels** — every 5 foods you level up: faster, more rocks, fanfare.
